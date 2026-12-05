@@ -1,13 +1,13 @@
 {
   "name": "TARANG69 - ตารางเรียน ม.6/9",
   "short_name": "TARANG69",
-  "description": "เว็บแอปพลิเคชันตารางเรียนอัจฉริยะ ม.6/9 พร้อมระบบ Timeline Progress Tracker",
+  "description": "ตารางเรียน ม.6/9 สไตล์เรียบง่ายพร้อมตัวติดตามคาบเรียนแบบเรียลไทม์",
   "start_url": "./index.html",
   "scope": "./",
   "display": "standalone",
-  "orientation": "portrait-primary",
-  "background_color": "#f8fafc",
-  "theme_color": "#4f46e5",
+  "orientation": "any",
+  "background_color": "#ffffff",
+  "theme_color": "#ffffff",
   "lang": "th",
   "icons": [
     {
@@ -33,12 +33,12 @@
       "name": "ดูคาบเรียนวันนี้",
       "short_name": "วันนี้",
       "description": "เปิดดูไทม์ไลน์คาบเรียนวันนี้",
-      "url": "./index.html",
+      "url": "./index.html?view=daily",
       "icons": [{ "src": "icon-192.png", "sizes": "192x192" }]
     },
     {
-      "name": "ตารางเรียนรวมทั้งสัปดาห์",
-      "short_name": "ตารางรวม",
+      "name": "ตารางเรียนรายสัปดาห์",
+      "short_name": "รายสัปดาห์",
       "description": "เปิดดูตารางเรียนรวมทั้งสัปดาห์",
       "url": "./index.html?view=table",
       "icons": [{ "src": "icon-192.png", "sizes": "192x192" }]

@@ -1,205 +1,107 @@
-const fs = require('fs');
-const path = require('path');
 const assert = require('assert');
-const vm = require('vm');
+const scheduleJson = require('./data/schedule.json');
+const engine = require('./js/time-engine.js');
 
-console.log('🧪 Starting Mobile & iPad Redesign Verification Suite...');
+console.log('Starting TARANG69 Time Engine & UX Edge-Case Suite...');
 
-const projectDir = __dirname;
-const htmlPath = path.join(projectDir, '6_9.html');
-assert(fs.existsSync(htmlPath), '6_9.html exists');
+const { schedule, bellPlans } = scheduleJson;
 
-const htmlContent = fs.readFileSync(htmlPath, 'utf8');
+// 1. Today states on a weekday (Monday Dec 7, 2026)
+console.log('\n--- 1. Testing Today States (Before / Subject / Break / Free / After) ---');
+const mondayMorning = new Date(2026, 11, 7, 7, 45, 0);
+const beforeState = engine.computeDayState(schedule, bellPlans, 'plan1', 'จันทร์', mondayMorning);
+assert.strictEqual(beforeState.dayRelation, 'today');
+assert.strictEqual(beforeState.nowNext.status, 'before_school');
+assert.strictEqual(beforeState.nowNext.nextItem.name, 'ชีวะ');
+assert.strictEqual(beforeState.currentTimeOffsetPct, null);
 
-// 1. Task 1 Check: Now/Next Banner Markup & Logic
-console.log('\n--- Checking Task 1: Now/Next Banner ---');
-assert(htmlContent.includes('id="nowNextBanner"'), 'HTML contains #nowNextBanner element');
-assert(htmlContent.includes('updateNowNextBanner'), 'HTML defines updateNowNextBanner function');
-assert(htmlContent.includes('autoScrollToActivePeriod'), 'HTML defines autoScrollToActivePeriod function');
+// During Period 1 (08:40 = 520 mins)
+const mondayP1 = new Date(2026, 11, 7, 8, 40, 0);
+const p1State = engine.computeDayState(schedule, bellPlans, 'plan1', 'จันทร์', mondayP1);
+assert.strictEqual(p1State.nowNext.status, 'in_progress');
+assert.strictEqual(p1State.nowNext.statusLabel, 'กำลังเรียน');
+assert.strictEqual(p1State.nowNext.currentItem.name, 'ชีวะ');
+assert.strictEqual(p1State.nowNext.nextItem.name, 'ภาษาอังกฤษอ่าน-เขียน');
+assert(p1State.currentTimeOffsetPct > 0 && p1State.currentTimeOffsetPct < 100, 'Current time offset within bounds');
 
-// Extract Script to run in VM
-const scriptMatch = htmlContent.match(/<script>([\s\S]*?)<\/script>[\s\r\n]*<\/body>/i);
-assert(scriptMatch, 'Found main script in 6_9.html');
-const jsCode = scriptMatch[1];
+// During Break 1 (10:10 = 610 mins)
+const mondayBreak = new Date(2026, 11, 7, 10, 10, 0);
+const breakState = engine.computeDayState(schedule, bellPlans, 'plan1', 'จันทร์', mondayBreak);
+assert.strictEqual(breakState.nowNext.status, 'in_progress');
+assert.strictEqual(breakState.nowNext.statusLabel, 'กำลังพัก', 'Break shows กำลังพัก instead of กำลังเรียน');
 
-const createdRows = [];
+// During Friday Free Period (14:00 = 840 mins on Friday Dec 11, 2026)
+const fridayFree = new Date(2026, 11, 11, 14, 0, 0);
+const freeState = engine.computeDayState(schedule, bellPlans, 'plan1', 'ศุกร์', fridayFree);
+assert.strictEqual(freeState.nowNext.status, 'in_progress');
+assert.strictEqual(freeState.nowNext.statusLabel, 'คาบอิสระ');
+assert.strictEqual(engine.formatCountdown(freeState.nowNext.remainingSecs), '2:10:00');
+assert(!engine.formatCountdown(freeState.nowNext.remainingSecs).includes('นาที'));
 
-const mockElements = {
-    nowNextBanner: { innerHTML: '', classList: { add() {}, remove() {} } },
-    dailySwipeArea: { addEventListener() {} },
-    dailyProgressBar: { style: {} },
-    dailyProgressPercent: {},
-    dailyProgressBadge: {},
-    dailyHeaderTitle: {},
-    dailyHeaderSub: {},
-    dailyTodayBadge: { classList: { add() {}, remove() {} } },
-    dailyPeriodsList: {
-        innerHTML: '',
-        classList: { add() {}, remove() {} },
-        appendChild(row) { createdRows.push(row); }
-    },
-    highlightFilter: { value: 'all' },
-    currentPlanTitle: {},
-    currentPlanDesc: {},
-    compactPlanBtn: { addEventListener() {} },
-    compactPlanLabel: {},
-    planBottomSheetModal: { classList: { add() {}, remove() {} } },
-    planBottomSheet: { classList: { add() {}, remove() {} }, style: {} },
-    bottomSheetBackdrop: { classList: { add() {}, remove() {} }, style: {} },
-    'plan-btn-plan1': { className: '' },
-    'plan-btn-plan2': { className: '' },
-    'plan-btn-plan3': { className: '' },
-    'plan-btn-plan4': { className: '' },
-    'sheet-plan-btn-plan1': { className: '', querySelector() { return { classList: { add() {}, remove() {} } }; } },
-    'sheet-plan-btn-plan2': { className: '', querySelector() { return { classList: { add() {}, remove() {} } }; } },
-    'sheet-plan-btn-plan3': { className: '', querySelector() { return { classList: { add() {}, remove() {} } }; } },
-    'sheet-plan-btn-plan4': { className: '', querySelector() { return { classList: { add() {}, remove() {} } }; } },
-    'tab-mon': { scrollIntoView() {} },
-    'tab-tue': { scrollIntoView() {} },
-    'tab-wed': { scrollIntoView() {} },
-    'tab-thu': { scrollIntoView() {} },
-    'tab-fri': { scrollIntoView() {} }
-};
+// After school (16:30)
+const mondayAfter = new Date(2026, 11, 7, 16, 30, 0);
+const afterState = engine.computeDayState(schedule, bellPlans, 'plan1', 'จันทร์', mondayAfter);
+assert.strictEqual(afterState.nowNext.status, 'after_school');
+assert.strictEqual(afterState.completedPeriods, 8);
+assert.strictEqual(afterState.progressPct, 100);
+console.log('PASS: Today states verified');
 
-const mockDocument = {
-    body: { classList: { add() {}, remove() {}, contains(c) { return c === 'daily-mode'; } } },
-    getElementById(id) {
-        if (!mockElements[id]) mockElements[id] = { classList: { add() {}, remove() {} }, style: {}, innerHTML: '', addEventListener() {}, querySelector() { return null; } };
-        return mockElements[id];
-    },
-    querySelectorAll() { return []; },
-    querySelector() { return null; },
-    addEventListener() {},
-    createElement() {
-        return {
-            classList: { add() {}, remove() {} },
-            style: {},
-            innerHTML: '',
-            appendChild() {},
-            addEventListener() {},
-            setAttribute(k, v) { this[k] = v; }
-        };
-    }
-};
+// 2. Viewing a non-today weekday (Bug Fix: must NOT cross out or show live red line)
+console.log('\n--- 2. Testing Non-Today Weekday States ---');
+const mondayAt11 = new Date(2026, 11, 7, 11, 0, 0);
+const wedFromMon = engine.computeDayState(schedule, bellPlans, 'plan1', 'พุธ', mondayAt11);
+assert.strictEqual(wedFromMon.dayRelation, 'future_day');
+assert.strictEqual(wedFromMon.currentTimeOffsetPct, null, 'No current-time line on future day');
+assert(wedFromMon.items.every((e) => e.status === 'neutral'), 'All items neutral on non-today day');
 
-const mockLocalStorage = {
-    store: {},
-    getItem(k) { return this.store[k] || null; },
-    setItem(k, v) { this.store[k] = String(v); },
-    clear() { this.store = {}; }
-};
+const wedAt11 = new Date(2026, 11, 9, 11, 0, 0);
+const monFromWed = engine.computeDayState(schedule, bellPlans, 'plan1', 'จันทร์', wedAt11);
+assert.strictEqual(monFromWed.dayRelation, 'past_day');
+assert.strictEqual(monFromWed.currentTimeOffsetPct, null, 'No current-time line on past day');
+assert(monFromWed.items.every((e) => e.status === 'neutral'), 'All items neutral on past day');
+console.log('PASS: Non-today weekday isolation verified');
 
-const sandbox = {
-    document: mockDocument,
-    window: {
-        location: { search: '' },
-        innerWidth: 390,
-        addEventListener() {},
-        setInterval() {},
-        requestAnimationFrame(fn) { fn(); },
-        setTimeout(fn) { fn(); },
-        navigator: { serviceWorker: { register: () => Promise.resolve() } }
-    },
-    localStorage: mockLocalStorage,
-    navigator: { serviceWorker: { register: () => Promise.resolve() } },
-    console: console,
-    Date: Date,
-    parseInt: parseInt,
-    Math: Math,
-    String: String,
-    Object: Object,
-    URLSearchParams: URLSearchParams,
-    requestAnimationFrame(fn) { fn(); },
-    setTimeout(fn) { fn(); }
-};
+// 3. Weekend Handling (Saturday Dec 5, 2026)
+console.log('\n--- 3. Testing Weekend & Week Strip Dates ---');
+const saturday = new Date(2026, 11, 5, 11, 0, 0);
+const satState = engine.computeDayState(schedule, bellPlans, 'plan1', 'จันทร์', saturday);
+assert.strictEqual(satState.dayRelation, 'weekend');
+assert.strictEqual(satState.currentTimeOffsetPct, null);
+assert(satState.items.every((e) => e.status === 'neutral'));
 
-vm.createContext(sandbox);
-vm.runInContext(jsCode, sandbox);
+const satWeek = engine.getWeekDates(saturday);
+assert.strictEqual(satWeek.isWeekend, true);
+assert.strictEqual(satWeek.todayKey, null);
+assert.strictEqual(satWeek.days[0].dateNum, 7, 'Saturday shows upcoming Monday Dec 7');
+assert.strictEqual(satWeek.days[4].dateNum, 11, 'Saturday shows upcoming Friday Dec 11');
+assert(satWeek.days.every((d) => d.isToday === false), 'No day flagged as today on weekend');
+console.log('PASS: Weekend & Week Strip dates verified');
 
-// 1. Test computeNowNextState on Tuesday
-// 1.1 Before School (07:30 = 450 mins)
-const beforeSchool = vm.runInContext("computeNowNextState('อังคาร', 450, 0)", sandbox);
-assert(beforeSchool, 'computeNowNextState returns result');
-assert.strictEqual(beforeSchool.status, 'before_school', 'Status is before_school');
-assert(beforeSchool.nextItem, 'Points to first period as next');
+// 4. Countdown Formatting & Special Room Filter
+console.log('\n--- 4. Testing Countdown Formatting & Filter Precision ---');
+assert.strictEqual(engine.formatCountdown(845), '14:05');
+assert.strictEqual(engine.formatCountdown(6600), '1:50:00');
+assert.strictEqual(engine.formatCountdown(-5), '00:00');
+assert.strictEqual(engine.formatDurationThai(900), '15 นาที');
+assert.strictEqual(engine.formatDurationThai(4500), '1 ชม. 15 นาที');
 
-// 1.2 During Period 1 (08:40 = 520 mins in Plan 1: Period 1 is 500-550)
-const duringP1 = vm.runInContext("computeNowNextState('อังคาร', 520, 0)", sandbox);
-assert.strictEqual(duringP1.status, 'in_progress', 'Status is in_progress');
-assert.strictEqual(duringP1.currentItem.name, 'สังคมศึกษาพื้นฐาน', 'Current item is Period 1');
-assert(duringP1.nextItem, 'Has next item (Period 2)');
+// Special room filter must exclude ห้องเรียนปกติ and include special rooms
+const monBio = schedule['จันทร์'].items[0]; // ห้องเรียนปกติ
+const monCom = schedule['จันทร์'].items[3]; // ห้องคอม 6
+const tueBioLab = schedule['อังคาร'].items[6]; // ห้อง Lab 327
+const thuPE = schedule['พฤหัสบดี'].items[4]; // ห้องเรียนปกติ / สนาม
+const thuChemLab = schedule['พฤหัสบดี'].items[6]; // ห้อง Lab 325
+const friClub = schedule['ศุกร์'].items[6]; // ตามชุมนุมที่ลงทะเบียน
 
-// 1.3 During Break 1 (10:10 = 610 mins: Break 1 is 600-620)
-const duringBreak = vm.runInContext("computeNowNextState('อังคาร', 610, 0)", sandbox);
-assert.strictEqual(duringBreak.status, 'in_progress', 'Status is in_progress');
-assert(duringBreak.currentItem.title && duringBreak.currentItem.title.includes('พัก'), 'Current item is break');
+assert.strictEqual(engine.matchesFilter(monBio, 'special_room'), false, 'Regular room excluded');
+assert.strictEqual(engine.matchesFilter(monCom, 'special_room'), true, 'Computer lab included');
+assert.strictEqual(engine.matchesFilter(tueBioLab, 'special_room'), true, 'Lab 327 included');
+assert.strictEqual(engine.matchesFilter(thuPE, 'special_room'), true, 'PE field included');
+assert.strictEqual(engine.matchesFilter(thuChemLab, 'special_room'), true, 'Lab 325 included');
+assert.strictEqual(engine.matchesFilter(friClub, 'special_room'), true, 'Club room included');
 
-// 1.4 After School (17:00 = 1020 mins)
-const afterSchool = vm.runInContext("computeNowNextState('อังคาร', 1020, 0)", sandbox);
-assert.strictEqual(afterSchool.status, 'after_school', 'Status is after_school');
+assert.strictEqual(engine.matchesFilter(monBio, 'category:bio'), true);
+assert.strictEqual(engine.matchesFilter(monCom, 'category:bio'), false);
+console.log('PASS: Countdown & Filter precision verified');
 
-console.log('✅ Task 1 Now/Next logic verified successfully');
-
-// 2. Task 2 Check: Clean Timeline Rows & Active Green Beacon
-console.log('\n--- Checking Task 2: Clean Timeline Rows & Active Green Beacon ---');
-// Simulate Period 2 (09:30 = 570 mins) on Tuesday
-createdRows.length = 0;
-vm.runInContext("dailySimulatedMins = 570", sandbox);
-vm.runInContext("renderDailyCards('อังคาร', false)", sandbox);
-
-assert(createdRows.length > 0, 'renderDailyCards populated rows');
-
-// Check that no row contains bulky "Pending" or "In Progress" or "Completed" badge
-createdRows.forEach((row, i) => {
-    assert(!row.innerHTML.includes('>Pending<'), `Row ${i} does not have bulky Pending badge`);
-    assert(!row.innerHTML.includes('>In Progress<'), `Row ${i} does not have bulky In Progress badge`);
-    assert(!row.innerHTML.includes('>Completed<'), `Row ${i} does not have bulky Completed badge`);
-    assert(!row.innerHTML.includes('ห้องเรียนปกติ'), `Row ${i} does not display redundant ห้องเรียนปกติ`);
-});
-
-// Period 1 is completed -> must have dark checkmark circle (bg-slate-900)
-const p1Row = createdRows[0];
-assert(p1Row.innerHTML.includes('bg-slate-900'), 'Completed row 1 has dark slate circle');
-assert(p1Row.innerHTML.includes('line-through'), 'Completed row 1 has line-through title');
-
-// Period 2 is active -> must have Emerald Green styling (#10b981 / border-emerald-500)
-const p2Row = createdRows[1];
-assert(p2Row.innerHTML.includes('border-emerald-500'), 'Active period row has emerald green border');
-assert(p2Row.innerHTML.includes('ring-emerald-100'), 'Active period row has emerald pulse/ring');
-assert(p2Row.innerHTML.includes('activeCountdownTimer'), 'Active period row has active countdown timer');
-
-// Future period (Period 3) -> clean theme border-slate-300
-const p3Row = createdRows[3]; // row 2 is break 1
-assert(p3Row.innerHTML.includes('border-slate-300'), 'Future period row has clean pastel slate-300 border');
-
-console.log('✅ Task 2 Clean Timeline Rows & Emerald Beacon verified successfully');
-
-// 3. Task 3 Check: Compact Plan Selector & Bottom Sheet Modal
-console.log('\n--- Checking Task 3: Compact Plan Selector & Bottom Sheet Modal ---');
-assert(htmlContent.includes('id="compactPlanBtn"'), 'HTML contains compact plan button #compactPlanBtn');
-assert(htmlContent.includes('id="compactPlanLabel"'), 'HTML contains plan label #compactPlanLabel');
-assert(htmlContent.includes('id="planBottomSheetModal"'), 'HTML contains bottom sheet modal #planBottomSheetModal');
-assert(htmlContent.includes('id="planBottomSheet"'), 'HTML contains bottom sheet container #planBottomSheet');
-assert(htmlContent.includes('openPlanBottomSheet'), 'Script defines openPlanBottomSheet');
-assert(htmlContent.includes('closePlanBottomSheet'), 'Script defines closePlanBottomSheet');
-assert(htmlContent.includes('selectPlanFromSheet'), 'Script defines selectPlanFromSheet');
-
-// Verify switching plan via sheet
-vm.runInContext("selectPlanFromSheet('plan2')", sandbox);
-assert.strictEqual(vm.runInContext("currentBellPlan", sandbox), 'plan2', 'Plan switched to plan2');
-assert.strictEqual(mockElements.compactPlanLabel.textContent, 'แผน 2 ประชุมท้ายวัน', 'Label updated to Plan 2');
-
-vm.runInContext("selectPlanFromSheet('plan1')", sandbox);
-assert.strictEqual(vm.runInContext("currentBellPlan", sandbox), 'plan1', 'Plan switched back to plan1');
-assert.strictEqual(mockElements.compactPlanLabel.textContent, 'แผน 1 ปกติ', 'Label updated to Plan 1');
-
-console.log('✅ Task 3 Compact Plan Selector & Bottom Sheet verified successfully');
-
-// 4. Task 4 Check: iPad Responsive & Overall Ergonomics
-console.log('\n--- Checking Task 4: iPad Responsive & Layout ---');
-assert(htmlContent.includes('max-w-2xl'), 'dailyView uses max-w-2xl for iPad ergonomics');
-assert(htmlContent.includes('mx-auto'), 'dailyView is centered with mx-auto');
-
-console.log('✅ Task 4 iPad Responsive verified successfully');
-
-console.log('\n🎉 ALL MOBILE & IPAD REDESIGN VERIFICATION TESTS PASSED!');
+console.log('\nALL TIME ENGINE & UX EDGE-CASE TESTS PASSED!');
