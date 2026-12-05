@@ -1,101 +1,94 @@
 ---
-name: ตารางเรียน ม.6/9 Design System
-description: Visual design tokens and component guidelines for Room 6/9 High School Schedule
+name: ตารางเรียน ม.6/9 — Apple Calendar (HIG) Design System
+description: Visual design tokens, component specs, and layout rules for TARANG69 (v2)
 colors:
-  primary: "#4f46e5"
-  primary-hover: "#4338ca"
-  ink-heavy: "#0f172a"
-  ink-body: "#334155"
-  ink-muted: "#64748b"
-  surface-card: "#ffffff"
-  surface-backdrop: "rgba(255, 255, 255, 0.88)"
-  border-subtle: "#e2e8f0"
-  mon-yellow: "#fde047"
-  tue-pink: "#f9a8d4"
-  wed-green: "#86efac"
-  thu-orange: "#fdba74"
-  fri-blue: "#7dd3fc"
-  break-purple: "#d8b4fe"
-  lunch-rose: "#fecdd3"
+  light:
+    bg-primary: "#ffffff"
+    bg-secondary: "#f5f5f7"
+    bg-tertiary: "#f2f2f7"
+    border-hairline: "#e5e5ea"
+    border-strong: "#d1d1d6"
+    text-primary: "#1d1d1f"
+    text-secondary: "#6e6e73"
+    text-tertiary: "#8e8e93"
+    accent-blue: "#007aff"
+    accent-red: "#ff3b30"
+    accent-amber: "#b25000"
+  dark:
+    bg-primary: "#000000"
+    bg-secondary: "#1c1c1e"
+    bg-tertiary: "#2c2c2e"
+    border-hairline: "#2c2c2e"
+    border-strong: "#3a3a3c"
+    text-primary: "#f5f5f7"
+    text-secondary: "#98989d"
+    text-tertiary: "#636366"
+    accent-blue: "#0a84ff"
+    accent-red: "#ff453a"
+    accent-amber: "#ffd60a"
 typography:
-  display:
-    fontFamily: "'Kanit', sans-serif"
-    fontSize: "clamp(1.25rem, 2vw, 1.875rem)"
-    fontWeight: 700
-    lineHeight: 1.2
-    letterSpacing: "-0.01em"
-  headline:
-    fontFamily: "'Kanit', sans-serif"
-    fontSize: "clamp(1rem, 1.5vw, 1.25rem)"
-    fontWeight: 600
-    lineHeight: 1.3
-  body:
-    fontFamily: "'Kanit', 'Sarabun', sans-serif"
-    fontSize: "0.875rem"
-    fontWeight: 400
-    lineHeight: 1.5
-  label:
-    fontFamily: "'Kanit', sans-serif"
-    fontSize: "0.75rem"
-    fontWeight: 600
-    letterSpacing: "0.02em"
-rounded:
-  sm: "0.5rem"
-  md: "0.85rem"
-  lg: "1.25rem"
-  full: "9999px"
-spacing:
-  xs: "0.25rem"
-  sm: "0.5rem"
-  md: "1rem"
-  lg: "1.5rem"
-components:
-  card:
-    backgroundColor: "{colors.surface-card}"
-    rounded: "{rounded.lg}"
-    padding: "1rem 1.25rem"
-  badge:
-    rounded: "{rounded.full}"
-    padding: "0.15rem 0.6rem"
+  fontFamily: "'IBM Plex Sans Thai', -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Helvetica Neue', sans-serif"
+  numeric: "tabular-nums"
+  title: "1rem–1.1875rem (700)"
+  body: "0.8125rem–0.875rem (500–600)"
+  caption: "0.6875rem–0.75rem (500–600)"
+radii:
+  sm: "8px"
+  md: "12px"
+  lg: "16px"
+  sheet: "20px"
+  pill: "9999px"
 ---
 
 ## 1. Overview
 
-ระบบการออกแบบ (Design System) ของตารางเรียนห้อง ม.6/9 มุ่งเน้นการให้ข้อมูลตารางเรียนที่อ่านง่าย คมชัด และสดใสในสไตล์ Pastel Modern ผสมผสานความเป็นระเบียบทางวิชาการเข้ากับความสะดวกสบายในการใช้งานบนอุปกรณ์พกพา
+ระบบการออกแบบของ **TARANG69 (v2)** ยึดแนวทาง **Apple Calendar (Apple HIG)** โดยเน้นความสะอาดตา อ่านง่ายใน 1–2 วินาที (Glanceable) รองรับ Light Mode และ Dark Mode อัตโนมัติ พร้อมใช้งานมือเดียวบนมือถือและเต็มหน้าจอบนแท็บเล็ต/เดสก์ท็อป
 
-## 2. Colors
+## 2. Crisp & Calm Surfaces
 
-- **Primary Accent (`#4f46e5`):** ใช้สำหรับปุ่มแอ็กชันหลัก, สถานะ In Progress, และไฮไลท์สำคัญ
-- **Ink & Neutral (`#0f172a`, `#334155`, `#64748b`):** คอนทราสต์คมชัด อ่านง่ายบนพื้นหลังขาวและสีพาสเทล
-- **Day Accents (สีประจำวัน):**
-  - วันจันทร์ (Monday): เหลืองพาสเทล (`#fde047`, `#fef08a`)
-  - วันอังคาร (Tuesday): ชมพูพาสเทล (`#f9a8d4`, `#fbcfe8`)
-  - วันพุธ (Wednesday): เขียวพาสเทล (`#86efac`, `#bbf7d0`)
-  - วันพฤหัสบดี (Thursday): ส้มพาสเทล (`#fdba74`, `#fed7aa`)
-  - วันศุกร์ (Friday): ฟ้าพาสเทล (`#7dd3fc`, `#bae6fd`)
-- **Event Tokens:** ม่วงพาสเทลสำหรับช่วงพักเบรกสั้น 20 นาที และชมพูพีช/โรสสำหรับช่วงพักกลางวัน 50 นาที
+- **Light Mode:** พื้นหลังหลัก `#ffffff`, พื้นผิวรอง `#f5f5f7` / `#f2f2f7`, เส้นแบ่ง hairline `1px solid #e5e5ea`, ข้อความหลัก `#1d1d1f`
+- **Dark Mode:** พื้นหลังหลัก `#000000`, พื้นผิวรอง `#1c1c1e` / `#2c2c2e`, เส้นแบ่ง `1px solid #2c2c2e`, ข้อความหลัก `#f5f5f7`
+- **Current-Time & Today Accent:** ใช้สีแดง Apple `#ff3b30` (Dark: `#ff453a`) สำหรับวงกลมวันที่ปัจจุบัน, จุดสถานะ `กำลังเรียน`, และเส้นบอกเวลาจริงแนวนอน
 
-## 3. Typography
+## 3. Subject Category Tokens (11 หมวดวิชา)
 
-- **ฟอนต์หลัก:** Google Font **'Kanit'** สำหรับหัวข้อ คาบเรียน รหัสวิชา และปุ่มกด
-- **ฟอนต์รอง:** **'Sarabun'** สำหรับคำอธิบายรายละเอียด เพื่อให้อ่านตัวหนังสือขนาดเล็กได้อย่างสบายตา
-- **สัดส่วน:** หัวข้อชัดเจน เน้นน้ำหนัก Bold (700) และ SemiBold (600) แยกแยะความสำคัญของข้อมูลได้ในชั่วพริบตา
+ทุกการ์ดคาบเรียนใช้ **Soft Tinted Fill** (~9–11% Light / ~17–20% Dark) คู่กับ **Left Accent Bar (`3px`)** และตัวอักษรสีเข้มในโทนเดียวกัน:
 
-## 4. Elevation
+| Category ID | กลุ่มสาระวิชา | Left Bar (Light / Dark) |
+| :--- | :--- | :--- |
+| `math` | คณิตศาสตร์ | `#007aff` / `#0a84ff` |
+| `phys` | ฟิสิกส์ | `#5856d6` / `#7d7aff` |
+| `chem` | เคมี | `#00897b` / `#30d1c0` |
+| `bio` | ชีววิทยา | `#28a745` / `#30d158` |
+| `eng` | ภาษาอังกฤษ | `#d97706` / `#ff9f0a` |
+| `thai` | ภาษาไทย | `#e0245e` / `#ff375f` |
+| `social` | สังคมศึกษา | `#9f3ed5` / `#bf5af2` |
+| `tech` | คอมพิวเตอร์ / การงาน | `#0284c7` / `#38bdf8` |
+| `arts` | ดนตรี / พลศึกษา | `#b45309` / `#f59e0b` |
+| `activity` | กิจกรรม | `#64748b` / `#94a3b8` |
+| `free` | คาบอิสระ | `#aeaeb2` / `#636366` |
 
-- **พื้นผิว (Surface):** กระจกฝ้าโมเดิร์น (Backdrop blur 12px) ผสมพื้นหลังสีขาวโปร่งแสง 85-95%
-- **เงา (Shadow):** เงาฟุ้งนุ่มนวล `0 10px 30px -5px rgba(0, 0, 0, 0.06)` พร้อมเส้นขอบขาวบาง 1-2px ให้มิติเหมือนกระจกลอย
-- **ความลึกเมื่อ Hover/Active:** ขยายตัวเล็กน้อย (`scale-101`) พร้อมเงายกตัว เพื่อตอบสนองการแตะหรือคลิก
+- **Dynamic Now & Next Card (`.now-next-card.has-subject-tint`):** เมื่ออยู่ในคาบเรียนหรือก่อนเริ่มคาบแรก กรอบ Now & Next จะเปลี่ยนพื้นหลัง, แถบเส้นซ้าย `4px`, และสีตัวอักษรตามหมวดหมู่ของวิชานั้นๆ (ช่วงพัก/เลิกเรียน/วันหยุดจะใช้พื้นผิวสีกลาง)
 
-## 5. Components
+## 4. Typography & Iconography
 
-- **Subject Cell (ช่องวิชาในตาราง):** มุมโค้งมน 0.85rem ขอบสีประจำวัน และจัดวางรหัสวิชา, ชื่อวิชา, ครูผู้สอนให้อยู่ตรงกลางอย่างสมดุล
-- **Daily Timeline Item (การ์ดไทม์ไลน์รายวัน):** Step Indicator วงกลมทางซ้ายเชื่อมต่อด้วยเส้นแนวตั้ง พร้อมป้ายสถานะ `Completed` (เขียว), `In Progress` (ฟ้า), และ `Pending` (เทา)
-- **Room Badge (ป้ายห้องเรียนเดินเรียน):** ป้าย Pill สีส้ม/เหลืองอ่อนระบุห้องเรียนเฉพาะ (เช่น 📍 ห้อง Lab 327, 📍 ห้องคอม 6)
+- **ฟอนต์หลัก:** `'IBM Plex Sans Thai'` จับคู่กับ System UI (`-apple-system`, `SF Pro Text`)
+- **ตัวเลขเวลา & นับถอยหลัง:** บังคับ `font-variant-numeric: tabular-nums` ทุกจุด เพื่อไม่ให้ตัวเลขกระตุกขณะนับถอยหลังรายวินาที
+- **ไอคอน:** ใช้ Inline SVG เส้นบางน้ำหนักเดียว (`stroke-width: 1.75px`) จาก `js/icons.js` ห้ามใช้ Emoji ใน UI
 
-## 6. Do's and Don'ts
+## 5. Components & Responsive Ergonomics
 
-- **Do:** ใช้สีพาสเทลที่กำหนดตามวันเสมอ เพื่อรักษาความคุ้นเคยและจดจำง่าย
-- **Do:** ให้ความสำคัญกับความคมชัดของข้อความกับพื้นหลังเสมอ โดยเฉพาะเมื่ออยู่บนมือถือกลางแจ้ง
-- **Don't:** อย่าใช้ขอบสีเข้มทึบหรือสีนีออนฉูดฉาดจนเสียสมดุลความเป็นพาสเทล
-- **Don't:** อย่าลดขนาดตัวอักษรต่ำกว่า 12px บนสมาร์ตโฟน เพื่อป้องกันไม่ให้นักเรียนต้องคอยซูมหน้าจอ
+- **Top Toolbar & Segmented Control:** สลับมุมมอง `รายวัน` / `สัปดาห์`, ปุ่ม `วันนี้`, เลือกแผนเวลาเรียน, กรองวิชา, สลับธีม และพิมพ์ A4 โดยบนมือถือทุกปุ่มมี Touch Target ขั้นต่ำ `44×44px`
+- **Week Strip:** แถบเลือกวัน จันทร์–ศุกร์ แสดงเลขวันที่จริงของสัปดาห์ พร้อมไฮไลท์สีแดงในวันปัจจุบัน
+- **Daily Proportional Timeline:** แกนเวลาด้านซ้าย + บล็อกคาบเรียนสัดส่วนตามเวลาจริง + เส้นบอกเวลาปัจจุบันสีแดง `#ff3b30` เฉพาะวันที่ตรงกับวันนี้
+- **Weekly View (Adaptive):**
+  - **Mobile (`< 768px`):** แสดงเป็น **Grouped 5-Day Agenda (`#weeklyMobileAgenda`)** เรียงอ่านแนวตั้งลื่นไหล ไม่มี Horizontal Overflow
+  - **Tablet & Desktop (`>= 768px`):** แสดง **5-Column Weekly Calendar Time-Grid** พร้อมช่วงพักพาดขวาง 5 วัน และเส้นบอกเวลาจริงในคอลัมน์วันนี้
+- **Bottom Sheets / Modals:** รายละเอียดคาบเรียน, เลือกแผนเวลาเรียน 4 แผน, และกรองรายวิชา/ห้องพิเศษ
+- **Print (`@media print`):** จัดหน้าอัตโนมัติเป็น A4 แนวนอน (`@page { size: A4 landscape; margin: 8mm; }`) ซิงก์ตามแผนเวลาที่เลือกอยู่
+
+## 6. Anti-AI Slop Rules
+
+- **ห้าม** ใช้ Gradient สีม่วง–น้ำเงิน/ชมพูบนพื้นหลังหรือปุ่ม
+- **ห้าม** ใส่ Drop Shadow หนาฟุ้งทุกการ์ด (ใช้เส้นแบ่ง hairline `1px` เป็นหลัก)
+- **ห้าม** ใช้ Emoji แทนไอคอนหรือใส่แอนิเมชันเด้งดึ๋ง (`animate-ping` / overshoot scale)
