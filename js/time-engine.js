@@ -304,7 +304,7 @@
     // relation === 'today'
     const exactNowSecs = currentTotalMins * 60 + currentSeconds;
     const exactMins = currentTotalMins + currentSeconds / 60;
-    if (exactMins >= bounds.startMin && exactMins <= bounds.endMin) {
+    if (exactMins >= bounds.startMin && exactMins < bounds.endMin) {
       currentTimeOffsetPct = ((exactMins - bounds.startMin) / bounds.totalMins) * 100;
     }
 

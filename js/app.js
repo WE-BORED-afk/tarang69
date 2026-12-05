@@ -64,12 +64,12 @@
     const dayParam = params.get('day');
     if (dayParam && ENGINE.DEFAULT_DAY_ORDER.indexOf(dayParam) !== -1) {
       state.selectedDayKey = dayParam;
-      if (state.simMins !== null) {
-        state.simDayKey = dayParam;
-      }
     } else {
       const todayKey = ENGINE.getThaiWeekdayKey(getNowDate());
       state.selectedDayKey = todayKey || 'จันทร์';
+    }
+    if (state.simMins !== null && !state.simDayKey) {
+      state.simDayKey = state.selectedDayKey;
     }
 
     const viewParam = params.get('view');
@@ -393,6 +393,7 @@
         ? (' class="now-next-card has-subject-tint" data-cat="' + escapeHtml(cat) + '"')
         : ' class="now-next-card"';
 
+      const headingPrefix = nn.statusLabel === 'คาบถัดไป' ? 'คาบถัดไป: ' : 'คาบแรก: ';
       return (
         '<div' + cardAttr + '>' +
           '<div class="now-next-top">' +
@@ -405,7 +406,7 @@
               '<span>อีก ' + escapeHtml(durText) + '</span>' +
             '</span>' +
           '</div>' +
-          '<h2 class="now-subject-title">คาบแรก: ' + escapeHtml(nName) + '</h2>' +
+          '<h2 class="now-subject-title">' + headingPrefix + escapeHtml(nName) + '</h2>' +
           '<div class="now-subject-meta">' +
             '<span class="meta-chip tabular-nums">เริ่ม ' + escapeHtml(nn.nextTimeInfo.startStr) + ' น.</span>' +
             (next.teacher && next.teacher !== '-' ? '<span class="meta-chip">' + ICONS.icon('user', 13) + escapeHtml(next.teacher) + '</span>' : '') +
@@ -429,8 +430,11 @@
     }
 
     if (nn.status === 'weekend') {
+      const targetDayKey = compactMode ? 'จันทร์' : state.selectedDayKey;
+      const targetDayObj = state.data.schedule[targetDayKey];
+      const dayName = targetDayObj ? targetDayObj.name : 'วันจันทร์';
       const firstInfo = nn.nextItem && nn.nextTimeInfo
-        ? 'คาบแรกวันจันทร์: ' + (nn.nextItem.name || '') + ' (' + nn.nextTimeInfo.startStr + ' น.)'
+        ? 'คาบแรก' + dayName + ': ' + (nn.nextItem.name || '') + ' (' + nn.nextTimeInfo.startStr + ' น.)'
         : '';
       return (
         '<div class="now-next-card">' +
@@ -663,7 +667,7 @@
   function renderWeeklyView(nowDate) {
     const weekSummaryEl = document.getElementById('weeklySummaryBar');
     const effectiveToday = getEffectiveTodayKey(nowDate);
-    const summaryDayKey = effectiveToday || state.selectedDayKey || 'จันทร์';
+    const summaryDayKey = effectiveToday || 'จันทร์';
     const summaryDayState = ENGINE.computeDayState(
       state.data.schedule,
       state.data.bellPlans,
@@ -870,7 +874,7 @@
           ].filter(Boolean).join(' · ');
 
           const rightBadge = entry.status === 'in_progress'
-            ? '<span class="event-live-countdown tabular-nums">เหลือ ' + ENGINE.formatCountdown(entry.remainingSecs) + '</span>'
+            ? '<span class="event-live-countdown tabular-nums" id="agendaActiveCountdown">เหลือ ' + ENGINE.formatCountdown(entry.remainingSecs) + '</span>'
             : '<span class="agenda-time tabular-nums">' + escapeHtml(t.startStr + '–' + t.endStr) + '</span>';
 
           rowsHtml +=
@@ -929,6 +933,11 @@
     }
   }
 
+  function getStateKeyDay(nowDate) {
+    const effectiveToday = getEffectiveTodayKey(nowDate);
+    return state.view === 'week' ? (effectiveToday || 'จันทร์') : state.selectedDayKey;
+  }
+
   function renderApp() {
     if (!state.data) return;
     const nowDate = getNowDate();
@@ -949,9 +958,20 @@
     renderDailyTimeline(dayState, nowDate);
     renderWeeklyView(nowDate);
 
-    if (dayState.nowNext) {
-      const curName = dayState.nowNext.currentItem ? (dayState.nowNext.currentItem.name || dayState.nowNext.currentItem.title) : '';
-      state.lastStateKey = state.selectedDayKey + '|' + state.planKey + '|' + dayState.nowNext.status + '|' + curName;
+    const keyDay = getStateKeyDay(nowDate);
+    const keyState = keyDay === state.selectedDayKey
+      ? dayState
+      : ENGINE.computeDayState(
+          state.data.schedule,
+          state.data.bellPlans,
+          state.planKey,
+          keyDay,
+          nowDate,
+          getSimOpts()
+        );
+    if (keyState.nowNext) {
+      const curName = keyState.nowNext.currentItem ? (keyState.nowNext.currentItem.name || keyState.nowNext.currentItem.title) : '';
+      state.lastStateKey = keyDay + '|' + state.planKey + '|' + keyState.nowNext.status + '|' + curName;
     }
 
     if (!state.hasInitialAutoScrolled && state.view === 'daily') {
@@ -1306,8 +1326,7 @@
       return;
     }
 
-    const effectiveToday = getEffectiveTodayKey(nowDate);
-    const activeDayKey = state.view === 'week' ? (effectiveToday || state.selectedDayKey) : state.selectedDayKey;
+    const activeDayKey = getStateKeyDay(nowDate);
     const dayState = ENGINE.computeDayState(
       state.data.schedule,
       state.data.bellPlans,
@@ -1332,9 +1351,11 @@
       const dEl = document.getElementById('dailyLiveCountdown');
       const wEl = document.getElementById('weeklyLiveCountdown');
       const tEl = document.getElementById('timelineActiveCountdown');
+      const aEl = document.getElementById('agendaActiveCountdown');
       if (dEl) dEl.textContent = text;
       if (wEl) wEl.textContent = text;
       if (tEl) tEl.textContent = 'เหลือ ' + text;
+      if (aEl) aEl.textContent = 'เหลือ ' + text;
     }
   }
 

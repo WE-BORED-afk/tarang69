@@ -104,4 +104,38 @@ assert.strictEqual(engine.matchesFilter(monBio, 'category:bio'), true);
 assert.strictEqual(engine.matchesFilter(monCom, 'category:bio'), false);
 console.log('PASS: Countdown & Filter precision verified');
 
+// 5. Boundary & App Controller Regression Checks
+console.log('\n--- 5. Testing Exact Boundaries, Sim-Day Isolation & App Controller ---');
+const fs = require('fs');
+const path = require('path');
+
+// Exact start of day (08:20:00) -> in_progress, offset 0
+const monExactStart = new Date(2026, 11, 7, 8, 20, 0);
+const startState = engine.computeDayState(schedule, bellPlans, 'plan1', 'จันทร์', monExactStart);
+assert.strictEqual(startState.nowNext.status, 'in_progress');
+assert.strictEqual(startState.currentTimeOffsetPct, 0);
+
+// Exact end of day (16:10:00) -> after_school AND currentTimeOffsetPct === null
+const monExactEnd = new Date(2026, 11, 7, 16, 10, 0);
+const endState = engine.computeDayState(schedule, bellPlans, 'plan1', 'จันทร์', monExactEnd);
+assert.strictEqual(endState.nowNext.status, 'after_school');
+assert.strictEqual(endState.currentTimeOffsetPct, null, 'Red line hides at exact endMin (16:10:00)');
+
+// Simulation with explicit simDayKey only marks that day as today
+const simOpts = { simMins: 660, simDayKey: 'จันทร์' };
+const simMon = engine.computeDayState(schedule, bellPlans, 'plan1', 'จันทร์', saturday, simOpts);
+const simTue = engine.computeDayState(schedule, bellPlans, 'plan1', 'อังคาร', saturday, simOpts);
+assert.strictEqual(simMon.dayRelation, 'today');
+assert.strictEqual(simTue.dayRelation, 'future_day');
+assert(simTue.items.every((e) => e.status === 'neutral'));
+
+// App controller regression assertions
+const appJs = fs.readFileSync(path.join(__dirname, 'js', 'app.js'), 'utf8');
+assert(appJs.includes('id="agendaActiveCountdown"'), 'Mobile weekly agenda active row has countdown id');
+assert(appJs.includes("if (aEl) aEl.textContent = 'เหลือ ' + text;"), 'tick() updates mobile weekly agenda countdown');
+assert(appJs.includes('function getStateKeyDay('), 'renderApp() and tick() share getStateKeyDay()');
+assert(appJs.includes("'คาบแรก' + dayName"), 'Weekend Now & Next uses selected day name');
+assert(appJs.includes('if (state.simMins !== null && !state.simDayKey)'), 'Defaults simDayKey when ?sim is given without &day');
+console.log('PASS: Boundary, sim-day isolation & app controller checks verified');
+
 console.log('\nALL TIME ENGINE & UX EDGE-CASE TESTS PASSED!');

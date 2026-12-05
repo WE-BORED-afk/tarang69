@@ -1,5 +1,5 @@
 // TARANG69 Service Worker
-const CACHE_NAME = 'tarang69-v5';
+const CACHE_NAME = 'tarang69-v6';
 
 const STATIC_ASSETS = [
   './',
