@@ -1,5 +1,5 @@
 // TARANG69 Service Worker
-const CACHE_NAME = 'tarang69-v6';
+const CACHE_NAME = 'tarang69-v7';
 
 const STATIC_ASSETS = [
   './',
@@ -15,6 +15,8 @@ const STATIC_ASSETS = [
   './icon.svg',
   './icon-192.png',
   './icon-512.png',
+  './icon-maskable-192.png',
+  './icon-maskable-512.png',
   './apple-touch-icon.png'
 ];
 

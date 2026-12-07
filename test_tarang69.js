@@ -42,9 +42,25 @@ assert.strictEqual(manifest.theme_color, '#ffffff');
 assert(manifest.icons && manifest.icons.length >= 3, 'manifest has icons');
 
 const swContent = fs.readFileSync(swPath, 'utf8');
-assert(swContent.includes('tarang69-v6'), 'sw.js uses updated cache version');
-['./css/styles.css', './js/icons.js', './js/time-engine.js', './js/app.js', './data/schedule.json', './index.html', './6_9.html'].forEach((asset) => {
+assert(swContent.includes('tarang69-v7'), 'sw.js uses updated cache version');
+[
+  './css/styles.css',
+  './js/icons.js',
+  './js/time-engine.js',
+  './js/app.js',
+  './data/schedule.json',
+  './index.html',
+  './6_9.html',
+  './icon.svg',
+  './icon-192.png',
+  './icon-512.png',
+  './icon-maskable-192.png',
+  './icon-maskable-512.png',
+  './apple-touch-icon.png'
+].forEach((asset) => {
   assert(swContent.includes(asset), `sw.js caches ${asset}`);
+  const diskPath = path.join(projectDir, asset.replace(/^\.\//, ''));
+  assert(fs.existsSync(diskPath), `Missing cached asset on disk: ${asset}`);
 });
 console.log('PASS: Manifest and Service Worker verified');
 
